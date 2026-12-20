@@ -1,0 +1,102 @@
+name: MLflow Project CI - Retrain, Archive & Build Docker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "MLProject/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mlflow-ci:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Run actions/checkout@v4
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12.7
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.7"
+
+      - name: Check Env
+        run: |
+          python --version
+          which python
+          docker --version
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install mlflow==2.19.0 "sqlalchemy<2.1" "alembic<1.16" scikit-learn==1.5.2 pandas==2.3.3 numpy==2.5.5 matplotlib==3.11.2 seaborn==0.13.2 cloudpickle
+
+      - name: Set MLflow Tracking URI
+        run: |
+          echo "MLFLOW_TRACKING_URI=file://${{ github.workspace }}/mlruns" >> $GITHUB_ENV
+
+      - name: Run mlflow project
+        run: |
+          mlflow run MLProject --env-manager=local --experiment-name "Online_Shoppers_CI"
+
+      - name: Get latest MLflow run_id
+        run: |
+          RUN_ID=$(cat MLProject/latest_run_id.txt | tr -d '[:space:]')
+          echo "Latest MLflow RUN_ID=${RUN_ID}"
+          echo "RUN_ID=${RUN_ID}" >> $GITHUB_ENV
+          MODEL_DIR=$(find "${{ github.workspace }}/mlruns" -type d -path "*/${RUN_ID}/artifacts/model" | head -n 1)
+          echo "Resolved MODEL_DIR=${MODEL_DIR}"
+          echo "MODEL_DIR=${MODEL_DIR}" >> $GITHUB_ENV
+
+      - name: Export Model Artifacts for Repository Storage
+        run: |
+          rm -rf saved_model_artifacts
+          mkdir -p saved_model_artifacts
+          cp -r "${MODEL_DIR}" saved_model_artifacts/model
+          echo "${RUN_ID}" > saved_model_artifacts/run_id.txt
+          ls -la saved_model_artifacts/model
+
+      - name: Upload to GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-model-${{ env.RUN_ID }}
+          path: saved_model_artifacts/
+
+      - name: Upload to GitHub Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f saved_model_artifacts/
+          if git diff --cached --quiet; then
+            echo "No new model artifacts to commit."
+          else
+            git commit -m "chore(ci): save MLflow model artifact for run ${RUN_ID} [skip ci]"
+            git push
+          fi
+
+      - name: Build Docker Model
+        run: |
+          mlflow models build-docker \
+            -m "runs:/${RUN_ID}/model" \
+            -n "${{ secrets.DOCKERHUB_USERNAME }}/online-shoppers-model:latest"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag Docker Image
+        run: |
+          docker tag "${{ secrets.DOCKERHUB_USERNAME }}/online-shoppers-model:latest" \
+            "${{ secrets.DOCKERHUB_USERNAME }}/online-shoppers-model:${{ github.sha }}"
+
+      - name: Push Docker Image
+        run: |
+          docker push "${{ secrets.DOCKERHUB_USERNAME }}/online-shoppers-model:latest"
+          docker push "${{ secrets.DOCKERHUB_USERNAME }}/online-shoppers-model:${{ github.sha }}"

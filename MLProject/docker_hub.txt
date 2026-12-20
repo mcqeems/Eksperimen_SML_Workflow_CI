@@ -1,0 +1,8 @@
+Docker Hub Public Repository:
+https://hub.docker.com/r/mcqeems/online-shoppers-model
+
+Docker Pull Command:
+docker pull mcqeems/online-shoppers-model:latest
+
+Docker Run Command (Local Model Serving on port 5002 -> container 8080):
+docker run -d --name online-shoppers-serving -p 5002:8080 mcqeems/online-shoppers-model:latest

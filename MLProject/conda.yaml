@@ -1,0 +1,17 @@
+name: online_shoppers_env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12.7
+  - pip
+  - pip:
+      - mlflow==2.19.0
+      - sqlalchemy<2.1
+      - alembic<1.16
+      - scikit-learn==1.5.2
+      - pandas==2.3.3
+      - numpy==2.5.5
+      - matplotlib==3.11.2
+      - seaborn==0.13.2
+      - cloudpickle

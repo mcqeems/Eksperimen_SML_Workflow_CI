@@ -1,0 +1,12 @@
+name: online_shoppers_mlproject
+
+conda_env: conda.yaml
+
+entry_points:
+  main:
+    parameters:
+      n_estimators: {type: int, default: 250}
+      max_depth: {type: int, default: 16}
+      min_samples_split: {type: int, default: 6}
+      data_dir: {type: str, default: "online_shoppers_preprocessing"}
+    command: "python modelling.py --n_estimators {n_estimators} --max_depth {max_depth} --min_samples_split {min_samples_split} --data_dir {data_dir}"
