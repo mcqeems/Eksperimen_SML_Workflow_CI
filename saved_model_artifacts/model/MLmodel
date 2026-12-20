@@ -15,8 +15,8 @@ flavors:
     sklearn_version: 1.5.2
 mlflow_version: 2.19.0
 model_size_bytes: 22323419
-model_uuid: 1948e1a888c84329822ab4b203ca5fab
-run_id: f2a03959e0074b89b22de8a97e106a09
+model_uuid: b20322a5775f465d9ad20bfd81cfa82c
+run_id: 35ba49e9a0b54da4b3edb81f5800720b
 saved_input_example_info:
   artifact_path: input_example.json
   pandas_orient: split
@@ -48,4 +48,4 @@ signature:
     "required": true}, {"type": "double", "name": "Weekend", "required": true}]'
   outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "int64", "shape": [-1]}}]'
   params: null
-utc_time_created: '2026-12-20 01:49:01.617003'
+utc_time_created: '2026-12-20 01:52:50.977111'
